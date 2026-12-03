@@ -8,6 +8,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Couch Talk — a tiny dating game</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23140b10'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='16' fill='%23ffb0a5'%3E%E2%99%A5%3C/text%3E%3C/svg%3E"
+    />
     <meta
       name="description"
       content="One couch. Two glasses of wine. Three chances to say something real. A cozy, flirty little 3D conversation."
@@ -42,6 +46,11 @@
               <span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span>
             </div>
           </div>
+          <button id="dance-btn" class="icon-btn dance-btn" type="button" aria-label="Ask Maya to dance" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.5 17.2a2.6 2.6 0 1 1-1.5-2.35V6.3l9-2v3.2l-6.9 1.55v8.15Z" />
+            </svg>
+          </button>
           <button id="credits-btn" class="icon-btn" type="button" aria-label="About the model">i</button>
           <button id="sound-btn" class="icon-btn sound-on" type="button" aria-label="Toggle sound">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -52,6 +61,8 @@
           </button>
         </div>
       </header>
+
+      <div id="dance-chip" class="dance-chip" aria-hidden="true">♪ feeling it</div>
 
       <section id="start-screen" class="start-screen is-hidden" aria-label="Start screen">
         <div class="start-copy">
@@ -70,6 +81,8 @@
             <span class="desktop-hint">1–3 to choose</span>
             <span class="touch-hint">Tap a reply to choose</span>
             <span>Sound on</span>
+            <span class="desktop-hint">D to dance</span>
+            <span class="touch-hint">Tap the ♪ to dance</span>
           </div>
         </div>
         <div class="start-meta">
@@ -134,8 +147,8 @@
           </p>
           <p>
             <strong>Everything else</strong><br />
-            Procedural room, couch, props, lighting, dialogue, sound, touch controls and spring physics were built for
-            this game with Three.js.
+            Procedural room, couch, props, lighting, dialogue, sound, touch controls, a seated dance and spring
+            physics were built for this game with Three.js.
           </p>
           <p class="mini">
             Flirty, tastefully dressed, and very much a fictional adult. No explicit content. Rain is synthesized; any

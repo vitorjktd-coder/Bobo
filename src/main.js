@@ -6,6 +6,7 @@ import { Ambience } from './audio.js';
 import { BEATS, OPENING, endingFor } from './dialogue.js';
 import { makeHeartTexture } from './textures.js';
 
+const app = document.querySelector('#app');
 const canvas = document.querySelector('#scene');
 const loadingEl = document.querySelector('#loading');
 const loadingFill = document.querySelector('#loading-fill');
@@ -28,6 +29,7 @@ const endNote = document.querySelector('#end-note');
 const endHearts = document.querySelector('#end-hearts');
 const replayBtn = document.querySelector('#replay-btn');
 const soundBtn = document.querySelector('#sound-btn');
+const danceBtn = document.querySelector('#dance-btn');
 const creditsModal = document.querySelector('#credits-modal');
 const creditsClose = document.querySelector('#credits-close');
 
@@ -205,7 +207,8 @@ function cameraPresets() {
     // Portrait phone: keep her face above the dialogue card.
     return {
       start: { pos: new THREE.Vector3(0.5, 1.5, 3.15), look: new THREE.Vector3(-0.28, 1.16, -0.68) },
-      game: { pos: new THREE.Vector3(0.14, 1.44, 2.72), look: new THREE.Vector3(0, 0.88, -0.64) },
+      game: { pos: new THREE.Vector3(0.14, 1.44, 2.72), look: new THREE.Vector3(0, 0.9, -0.64) },
+      dance: { pos: new THREE.Vector3(0.12, 1.46, 2.45), look: new THREE.Vector3(0, 1.03, -0.64) },
       ending: { pos: new THREE.Vector3(0.04, 1.33, 1.3), look: new THREE.Vector3(0, 1.2, -0.66) },
     };
   }
@@ -213,12 +216,14 @@ function cameraPresets() {
     return {
       start: { pos: new THREE.Vector3(0.46, 1.48, 3.0), look: new THREE.Vector3(-0.4, 1.18, -0.7) },
       game: { pos: new THREE.Vector3(0.2, 1.36, 2.6), look: new THREE.Vector3(0, 1.09, -0.7) },
+      dance: { pos: new THREE.Vector3(0.18, 1.42, 2.35), look: new THREE.Vector3(0, 1.05, -0.67) },
       ending: { pos: new THREE.Vector3(0.05, 1.31, 1.2), look: new THREE.Vector3(0, 1.19, -0.7) },
     };
   }
   return {
     start: { pos: new THREE.Vector3(0.42, 1.46, 2.82), look: new THREE.Vector3(-0.52, 1.2, -0.7) },
     game: { pos: new THREE.Vector3(0.24, 1.34, 2.46), look: new THREE.Vector3(0, 1.115, -0.71) },
+    dance: { pos: new THREE.Vector3(0.22, 1.38, 2.3), look: new THREE.Vector3(0, 1.05, -0.69) },
     ending: { pos: new THREE.Vector3(0.06, 1.28, 1.12), look: new THREE.Vector3(0, 1.2, -0.72) },
   };
 }
@@ -258,6 +263,12 @@ function updateCamera(dt, elapsed) {
   const breatheY = Math.sin(elapsed * 0.72) * 0.0035;
   desiredPos.x += driftX;
   desiredPos.y += driftY + breatheY;
+  if (cameraMode === 'dance') {
+    desiredPos.x += Math.sin(elapsed * 0.21) * 0.035;
+    desiredPos.z += Math.cos(elapsed * 0.21) * 0.025;
+    desiredPos.y += Math.sin(elapsed * 0.53) * 0.009;
+    desiredLook.y += Math.sin(elapsed * 0.21 + 0.6) * 0.006;
+  }
 
   const rate = cameraMode === 'start' ? 2.8 : 2.2;
   camPos.lerp(desiredPos, 1 - Math.exp(-dt * rate));
@@ -445,6 +456,7 @@ function showBeat(index) {
 
 function choose(index) {
   if (phase !== 'choosing') return;
+  if (character.dance.active) setDance(false);
   const choice = BEATS[beatIndex].choices[index];
   currentChoice = choice;
   phase = 'reacting';
@@ -500,6 +512,7 @@ function choose(index) {
 
 function nextBeat() {
   if (phase !== 'waiting') return;
+  if (character.dance.active) setDance(false);
   ambience.click();
   if (beatIndex >= BEATS.length - 1) {
     showEnding();
@@ -523,6 +536,7 @@ function setEndHearts() {
 
 function showEnding() {
   phase = 'ending';
+  setDance(false);
   hideChoices();
   hideContinue();
   stopTyping(true);
@@ -549,6 +563,7 @@ function showEnding() {
 function resetStory() {
   clearTimers();
   stopTyping(false);
+  setDance(false);
   spark = 0;
   beatIndex = 0;
   currentChoice = null;
@@ -649,12 +664,21 @@ window.addEventListener(
     }
     if (!started) return;
     if (event.key === 'Escape') {
+      if (character.dance.active) {
+        setDance(false);
+        return;
+      }
       creditsModal.classList.add('is-hidden');
       return;
     }
     if (typing && (event.key === ' ' || event.key === 'Enter')) {
       event.preventDefault();
       stopTyping(true);
+      return;
+    }
+    if (event.key.toLowerCase() === 'd') {
+      event.preventDefault();
+      toggleDance();
       return;
     }
     if (phase === 'choosing' && /^[1-3]$/.test(event.key)) {
@@ -680,7 +704,45 @@ soundBtn.addEventListener('click', () => {
   soundBtn.classList.toggle('sound-off', wasOn);
   soundBtn.setAttribute('aria-label', wasOn ? 'Turn sound on' : 'Turn sound off');
   ambience.setEnabled(!wasOn);
+  if (!wasOn && character.dance.active) ambience.startDance();
 });
+
+let preDanceMood = '';
+let preDanceDialogueHidden = true;
+
+function setDance(on) {
+  if (on) character.startDance();
+  else character.stopDance();
+  app.classList.toggle('is-dancing', on);
+  danceBtn.classList.toggle('is-dancing', on);
+  danceBtn.setAttribute('aria-pressed', String(on));
+  danceBtn.setAttribute('aria-label', on ? 'Stop dancing' : 'Ask Maya to dance');
+  if (on) {
+    ambience.startDance();
+    preDanceDialogueHidden = dialogue.classList.contains('is-hidden');
+    preDanceMood = moodEl.textContent;
+    if (!preDanceDialogueHidden) dialogue.classList.add('is-hidden');
+    setCameraMode('dance');
+    spawnHearts(character.headWorld, 2, 0.8);
+  } else {
+    ambience.stopDance();
+    if (!preDanceDialogueHidden && phase !== 'ending' && phase !== 'idle') {
+      dialogue.classList.remove('is-hidden');
+      setMood(preDanceMood || 'amused');
+    }
+    if (phase !== 'ending' && phase !== 'idle') setCameraMode('game');
+    preDanceMood = '';
+  }
+}
+
+function toggleDance() {
+  if (!started || phase === 'ending' || phase === 'idle') return false;
+  const on = !character.dance.active;
+  setDance(on);
+  return on;
+}
+
+danceBtn.addEventListener('click', toggleDance);
 
 function openCredits() {
   creditsModal.classList.remove('is-hidden');
@@ -763,8 +825,10 @@ character
     loadingFill.style.background = '#a65a5a';
   });
 
-// Expose a tiny debug handle for capture and QA without affecting play.
-window.__COUCH_TALK__ = {
+// Tiny debug handle for capture and QA. Opt-in with ?debug so normal play
+// keeps its internals private.
+if (new URLSearchParams(location.search).has('debug')) {
+  window.__COUCH_TALK__ = {
   scene,
   camera,
   character,
@@ -781,6 +845,11 @@ window.__COUCH_TALK__ = {
   choose,
   nextBeat,
   reset: resetStory,
+  dance(on = true) {
+    setDance(!!on);
+    return character.dance.active;
+  },
+  toggleDance,
   view(px, py, pz, lx, ly, lz, fov = 38) {
     cameraOverride = {
       pos: new THREE.Vector3(px, py, pz),
@@ -794,4 +863,5 @@ window.__COUCH_TALK__ = {
     camera.fov = innerWidth / innerHeight < 0.8 ? 42 : 38;
     camera.updateProjectionMatrix();
   },
-};
+  };
+}

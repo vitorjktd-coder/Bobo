@@ -70,16 +70,16 @@ function makeMouthTexture(kind) {
 
   if (kind === 'neutral') {
     ctx.strokeStyle = dark;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(32, 46);
-    ctx.quadraticCurveTo(64, 55, 96, 46);
+    ctx.moveTo(40, 49);
+    ctx.quadraticCurveTo(64, 57, 88, 49);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,170,160,0.32)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,175,165,0.28)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(38, 52);
-    ctx.quadraticCurveTo(64, 60, 90, 52);
+    ctx.moveTo(46, 54);
+    ctx.quadraticCurveTo(64, 60, 82, 54);
     ctx.stroke();
   } else if (kind === 'smile') {
     ctx.strokeStyle = dark;
@@ -188,7 +188,7 @@ export class Character {
     this.eyeMaterials = [];
     this.browMaterial = null;
     this.blinkUniform = { value: 0 };
-    this.browUniform = { value: 0.55 };
+    this.browUniform = { value: 0.8 };
     this.blushSprites = [];
     this.shadows = [];
 
@@ -207,6 +207,17 @@ export class Character {
     this.time = 0;
     this.ready = false;
     this.jiggleIntensity = 1;
+    this.hairBones = [];
+    this.dance = {
+      active: false,
+      energy: 0,
+      time: 0,
+      mode: 0,
+      previousMode: 0,
+      modeTime: 0,
+      modeDuration: 9.5,
+      blend: 1,
+    };
 
     // p.x = forward/back swing, p.y = side swing (radians)
     this.jiggle = {
@@ -295,6 +306,7 @@ export class Character {
         put('rightToe', /Right[_ ]toe/i);
         put('eyeL', /^Eye_L/i);
         put('eyeR', /^Eye_R/i);
+        if (/HairJoint/i.test(name)) this.hairBones.push(object);
 
         const finger = name.match(/^(Index|Little|Middle|Ring|Thumb)(?:Finger)?(\d)_?([LR])/);
         if (finger) this.bones[`${finger[1]}${finger[2]}${finger[3]}`] = object;
@@ -351,13 +363,13 @@ export class Character {
     const hips = this.bones.hips;
     if (hips) {
       hips.getWorldPosition(_v);
-      model.position.set(-_v.x, 0.69 - _v.y, -0.56 - _v.z);
+      model.position.set(-_v.x, 0.78 - _v.y, -0.56 - _v.z);
       model.updateMatrixWorld(true);
     }
 
     const lean = THREE.MathUtils.degToRad(10);
-    const thigh = THREE.MathUtils.degToRad(24);
-    const shin = THREE.MathUtils.degToRad(18);
+    const thigh = THREE.MathUtils.degToRad(8);
+    const shin = THREE.MathUtils.degToRad(20);
 
     this.aimBone(this.bones.spine, new THREE.Vector3(0, Math.cos(lean), Math.sin(lean)));
     this.aimBone(this.bones.chest, new THREE.Vector3(0, Math.cos(lean * 0.8), Math.sin(lean * 0.8)));
@@ -439,8 +451,9 @@ export class Character {
         shader.vertexShader = shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-           float inner = 1.0 - smoothstep(0.012, 0.06, abs(position.x));
-           transformed.y += uBrow * 0.007 * inner + uBrow * 0.0015;`,
+           float inner = 1.0 - smoothstep(0.006, 0.055, abs(position.x));
+           transformed.y += uBrow * 0.014 * inner + uBrow * 0.002;
+           transformed.x += sign(position.x) * uBrow * 0.006 * inner;`,
         );
       };
       material.customProgramCacheKey = () => 'annie-brow-v1';
@@ -617,12 +630,49 @@ export class Character {
       if (this.reactionTime === 0) this.reaction = 'idle';
     }
 
+    // Sensual seated dance: a slow 84 BPM loop that rotates through three
+    // moves (hip sway, body wave, shoulder shimmy) with a soft crossfade.
+    const dance = this.dance;
+    dance.time += dt;
+    const danceTarget = dance.active ? 1 : 0;
+    const danceRate = danceTarget ? 2.0 : 1.5;
+    dance.energy += (danceTarget - dance.energy) * (1 - Math.exp(-dt * danceRate));
+    if (dance.energy < 0.001) dance.energy = 0;
+    if (dance.active) {
+      dance.modeTime += dt;
+      if (dance.modeTime >= dance.modeDuration) {
+        dance.previousMode = dance.mode;
+        dance.mode = (dance.mode + 1) % 3;
+        dance.modeTime = 0;
+        dance.blend = 0;
+      }
+      dance.blend = Math.min(1, dance.blend + dt / 1.4);
+    }
+    const dE = dance.energy;
+    const dBlend = smoothstep(0, 1, dance.blend);
+    const modeW = [0, 0, 0];
+    if (dE > 0) {
+      modeW[dance.mode] += dBlend;
+      if (dance.blend < 1) modeW[dance.previousMode] += 1 - dBlend;
+    }
+    const danceGain = 1.55;
+    const swayW = modeW[0] * dE * danceGain;
+    const waveW = modeW[1] * dE * danceGain;
+    const shimmyW = modeW[2] * dE * danceGain;
+    const beat = dance.time * (84 / 60) * Math.PI * 2;
+    const slow = Math.sin(beat * 0.5);
+    const slowB = Math.sin(beat * 0.5 + 1.05);
+    const fast = Math.sin(beat * 2);
+
     // Start from the authored seated pose.
     for (const [bone, q] of this.basePose) bone.quaternion.copy(q);
     this.model.updateMatrixWorld(true);
 
     this.smoothPointer.lerp(this.pointer, 1 - Math.pow(0.0015, dt));
-    const happy = this.reaction === 'laugh' ? 1 : this.reaction === 'soft' ? 0.45 : 0;
+    const happy = Math.max(
+      this.reaction === 'laugh' ? 1 : this.reaction === 'soft' ? 0.45 : 0,
+      Math.min(1, dE * 0.9),
+    );
     const talking = this.talking > 0 ? 1 : 0;
     const talkWave = Math.sin(t * 5.1) * 0.5 + Math.sin(t * 3.3 + 0.7) * 0.5;
     const breathe = Math.sin(t * 1.35);
@@ -644,25 +694,36 @@ export class Character {
       const p = 1 - this.reactionTime / this.reactionDuration;
       bounce = Math.sin(p * Math.PI * 2) * (1 - p) * 0.02;
     }
+    bounce += dE * 0.011 * Math.sin(beat * 0.5 + 0.5);
+
+    const danceSpineX = waveW * 0.045 * slowB + swayW * 0.012 * slow + shimmyW * 0.01 * fast;
+    const danceSpineY = swayW * 0.02 * Math.sin(beat * 0.5 + 0.4) + waveW * 0.015 * slowB;
+    const danceSpineZ = -swayW * 0.04 * slow - shimmyW * 0.016 * fast;
+    const danceChestX = waveW * 0.035 * slowB + swayW * 0.008 * slow + shimmyW * 0.008 * fast;
+    const danceChestY = swayW * 0.015 * slow + waveW * 0.012 * slowB;
+    const danceChestZ = -swayW * 0.035 * slow - shimmyW * 0.014 * fast;
+    const danceHipX = waveW * 0.018 * slowB + shimmyW * 0.004 * fast;
+    const danceHipY = swayW * 0.035 * Math.sin(beat * 0.5 + 0.3) + shimmyW * 0.012 * fast;
+    const danceHipZ = swayW * 0.06 * slow + waveW * 0.02 * slowB + shimmyW * 0.024 * fast;
 
     if (this.bones.spine) {
       this.applyWorldDelta(
         this.bones.spine,
-        this.lean * 0.85 + bounce * 0.45 + breathe * 0.004,
-        sway * 0.008,
-        0,
+        this.lean * 0.85 + bounce * 0.45 + breathe * 0.004 + danceSpineX,
+        sway * 0.008 + danceSpineY,
+        danceSpineZ,
       );
     }
     if (this.bones.chest) {
       this.applyWorldDelta(
         this.bones.chest,
-        this.lean * 0.5 + bounce * 0.9 + breathe * 0.006,
-        (talking ? talkWave * 0.007 : 0) + sway * 0.005,
-        Math.sin(t * 0.45) * 0.004,
+        this.lean * 0.5 + bounce * 0.9 + breathe * 0.006 + danceChestX,
+        (talking ? talkWave * 0.007 : 0) + sway * 0.005 + danceChestY,
+        Math.sin(t * 0.45) * 0.004 + danceChestZ,
       );
     }
     if (this.bones.hips) {
-      this.applyWorldDelta(this.bones.hips, 0, 0, sway * 0.005);
+      this.applyWorldDelta(this.bones.hips, danceHipX, danceHipY, sway * 0.005 + danceHipZ);
     }
 
     this.model.updateMatrixWorld(true);
@@ -705,6 +766,11 @@ export class Character {
       pitch -= Math.sin((1 - this.reactionTime / this.reactionDuration) * Math.PI) * 0.07;
     }
 
+    if (dE > 0.01) {
+      yaw += swayW * 0.075 * Math.sin(beat * 0.5 + 0.7) + waveW * 0.035 * slowB + shimmyW * 0.045 * fast;
+      pitch += waveW * 0.03 * Math.sin(beat * 0.5 + 1.9) + swayW * 0.012 * slow + shimmyW * 0.012 * fast;
+      roll += swayW * 0.07 * slowB + shimmyW * 0.05 * fast;
+    }
     yaw = THREE.MathUtils.clamp(yaw, -0.3, 0.3);
     pitch = THREE.MathUtils.clamp(pitch, -0.16, 0.16);
     this.headYaw = yaw;
@@ -715,41 +781,56 @@ export class Character {
     const shy = this.reaction === 'shy' ? 1 : 0;
     const tease = this.reaction === 'tease' ? 1 : 0;
     if (this.bones.leftShoulder) {
-      this.applyWorldDelta(this.bones.leftShoulder, 0, 0, breathe * 0.005 + happy * 0.01 + bounce * 0.1);
+      this.applyWorldDelta(this.bones.leftShoulder, shimmyW * 0.008 * fast, shimmyW * 0.01 * fast, breathe * 0.005 + happy * 0.01 + bounce * 0.1 + shimmyW * 0.03 * fast + swayW * 0.008 * slow);
     }
     if (this.bones.rightShoulder) {
-      this.applyWorldDelta(this.bones.rightShoulder, 0, 0, -breathe * 0.005 - happy * 0.01 - bounce * 0.1);
+      this.applyWorldDelta(this.bones.rightShoulder, -shimmyW * 0.008 * fast, -shimmyW * 0.01 * fast, -breathe * 0.005 - happy * 0.01 - bounce * 0.1 - shimmyW * 0.03 * fast - swayW * 0.008 * slow);
     }
     if (this.bones.leftArm) {
       this.applyWorldDelta(
         this.bones.leftArm,
-        gesture * 0.02 + shy * 0.015,
-        gesture * 0.008,
-        -happy * 0.014 - bounce * 0.16 - shy * 0.05,
+        gesture * 0.02 + shy * 0.015 + waveW * 0.03 * slowB + shimmyW * 0.006 * fast,
+        gesture * 0.008 + swayW * 0.008 * slow,
+        -happy * 0.014 - bounce * 0.16 - shy * 0.05 + swayW * 0.022 * slow + waveW * 0.012 * slowB,
       );
     }
     if (this.bones.rightArm) {
       this.applyWorldDelta(
         this.bones.rightArm,
-        -gesture * 0.019 + shy * 0.02,
-        -gesture * 0.007,
-        happy * 0.011 + bounce * 0.14 + shy * 0.05,
+        -gesture * 0.019 + shy * 0.02 - waveW * 0.03 * slowB - shimmyW * 0.006 * fast,
+        -gesture * 0.007 - swayW * 0.008 * slow,
+        happy * 0.011 + bounce * 0.14 + shy * 0.05 - swayW * 0.022 * slow - waveW * 0.012 * slowB,
       );
     }
     if (this.bones.leftElbow) {
-      this.applyWorldDelta(this.bones.leftElbow, gesture * 0.026 + shy * 0.02, 0, -gesture * 0.01);
+      this.applyWorldDelta(this.bones.leftElbow, gesture * 0.026 + shy * 0.02 + waveW * 0.02 * slowB, 0, -gesture * 0.01 + swayW * 0.01 * slow);
     }
     if (this.bones.rightElbow) {
-      this.applyWorldDelta(this.bones.rightElbow, -gesture * 0.03 + shy * 0.03, 0, gesture * 0.008);
+      this.applyWorldDelta(this.bones.rightElbow, -gesture * 0.03 + shy * 0.03 + waveW * 0.02 * slowB, 0, gesture * 0.008 - swayW * 0.01 * slow);
     }
     if (this.bones.leftWrist) {
-      this.applyWorldDelta(this.bones.leftWrist, gesture * 0.02, 0, tease * 0.02);
+      this.applyWorldDelta(this.bones.leftWrist, gesture * 0.02 + swayW * 0.016 * slow, 0, tease * 0.02 + shimmyW * 0.012 * fast);
     }
     if (this.bones.rightWrist) {
-      this.applyWorldDelta(this.bones.rightWrist, -gesture * 0.018, 0, -tease * 0.02);
+      this.applyWorldDelta(this.bones.rightWrist, -gesture * 0.018 - swayW * 0.016 * slow, 0, -tease * 0.02 - shimmyW * 0.012 * fast);
     }
 
     this.model.updateMatrixWorld(true);
+
+    if (dE > 0.01) {
+      for (let i = 0; i < this.hairBones.length; i += 1) {
+        const bone = this.hairBones[i];
+        const phase = i * 0.85;
+        const amp = dE * (0.007 + 0.005 * Math.abs(fast));
+        this.applyWorldDelta(
+          bone,
+          Math.sin(beat * 0.5 + phase) * amp,
+          0,
+          Math.sin(beat * 0.5 + phase + 0.8) * amp,
+        );
+      }
+      this.model.updateMatrixWorld(true);
+    }
 
     this.updateGazeBlink(dt, t, happy);
     this.updateMouth(t, happy, talking, talkWave);
@@ -796,21 +877,27 @@ export class Character {
       state = 'smile';
       sy = 1.02;
     }
+    if (this.dance.energy > 0.25 && !talking && this.reaction !== 'laugh') {
+      state = 'smile';
+      sy = 1 + Math.sin(this.dance.time * 4) * 0.04;
+    }
     this.setMouthState(state);
     const targetScale = sy;
     this.mouthPlane.scale.y += (targetScale - this.mouthPlane.scale.y) * 0.2;
 
     // Brows: soft neutral -> raised laugh -> smaller shy.
-    let browTarget = 0.55;
+    let browTarget = 0.8;
     if (happy) browTarget = 1.0;
     else if (this.reaction === 'shy') browTarget = 0.28;
     else if (this.reaction === 'tease') browTarget = 0.72;
     else if (this.reaction === 'soft') browTarget = 0.82;
+    if (this.dance.energy > 0.25) browTarget = 0.98;
     this.browUniform.value += (browTarget - this.browUniform.value) * 0.08;
   }
 
   updateBlush(dt, happy, shy) {
-    if (this.reaction === 'idle') this.blush.target = 0.12;
+    if (this.reaction === 'idle' && this.dance.energy < 0.1) this.blush.target = 0.12;
+    if (this.dance.energy > 0.2) this.blush.target = Math.max(this.blush.target, 0.45);
     const rate = 1 - Math.pow(0.02, dt);
     this.blush.value += (this.blush.target - this.blush.value) * rate;
     const pulse = 0.9 + Math.sin(this.time * 1.4) * 0.1;
@@ -859,6 +946,14 @@ export class Character {
       driveL.y += Math.sin(t * 9) * 0.018;
       driveR.y += Math.sin(t * 9 + 0.8) * 0.018;
     }
+    const danceEnergy = this.dance.energy;
+    if (danceEnergy > 0.01) {
+      const danceBeat = this.dance.time * (84 / 60) * Math.PI * 2;
+      driveL.x += danceEnergy * (Math.sin(danceBeat * 0.5) * 0.031 + Math.sin(danceBeat) * 0.012);
+      driveR.x += danceEnergy * (Math.sin(danceBeat * 0.5 + 0.6) * 0.028 + Math.sin(danceBeat + 0.4) * 0.012);
+      driveL.y += danceEnergy * Math.sin(danceBeat * 0.5 + 0.3) * 0.018;
+      driveR.y += danceEnergy * Math.sin(danceBeat * 0.5 + 0.9) * 0.018;
+    }
 
     for (const [side, drive] of [['L', driveL], ['R', driveR]]) {
       const s = this.jiggle[side];
@@ -889,6 +984,28 @@ export class Character {
   get chestWorld() {
     if (!this.bones.chest) return new THREE.Vector3(0, 1.0, -0.55);
     return this.bones.chest.getWorldPosition(new THREE.Vector3());
+  }
+
+  startDance() {
+    this.dance.active = true;
+    this.dance.time = 0;
+    this.dance.modeTime = 0;
+    this.dance.blend = 1;
+    this.blush.target = Math.max(this.blush.target, 0.5);
+  }
+
+  stopDance() {
+    this.dance.active = false;
+  }
+
+  toggleDance() {
+    if (this.dance.active) this.stopDance();
+    else this.startDance();
+    return this.dance.active;
+  }
+
+  get dancing() {
+    return this.dance.active || this.dance.energy > 0.02;
   }
 
   setJiggleIntensity(amount) {
