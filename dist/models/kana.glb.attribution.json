@@ -1,0 +1,29 @@
+{
+  "uid": "993eaa99578640e98dce99e40c8b5b5c",
+  "name": "Free 018 Kana Sitting",
+  "author": "ddd",
+  "authorUrl": "https://sketchfab.com/endonoriko",
+  "license": "CC Attribution",
+  "licenseUrl": null,
+  "modelUrl": "https://sketchfab.com/3d-models/none-993eaa99578640e98dce99e40c8b5b5c",
+  "thumbnailUrl": "https://media.sketchfab.com/models/993eaa99578640e98dce99e40c8b5b5c/thumbnails/32e66755d45a4355a4e7c07bacff5de4/e2846b700c444f8eaa752db16126a02d.jpeg",
+  "glbBytes": 3732148,
+  "faceCount": 19422,
+  "vertexCount": 10753,
+  "textureCount": 1,
+  "textureMaxResolution": 2048,
+  "animationCount": 1,
+  "animations": [
+    {
+      "uid": "3930c9c7a5d1492faf44b5a88c2dbd1b",
+      "name": "mixamo.com",
+      "url": "https://media.sketchfab.com/models/993eaa99578640e98dce99e40c8b5b5c/9cdb0de21d604ed3a9dc132d24e2ad57/animations/3930c9c7a5d1492faf44b5a88c2dbd1b.bin.gz",
+      "size": 4175616,
+      "duration": 46.667,
+      "isLoop": false,
+      "isEnabled": true,
+      "createdAt": "2021-05-12T23:52:23.915632",
+      "updatedAt": "2021-05-24T01:10:26.218025"
+    }
+  ]
+}

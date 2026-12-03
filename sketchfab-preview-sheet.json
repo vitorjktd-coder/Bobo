@@ -1,0 +1,83 @@
+[
+  {
+    "index": 0,
+    "uid": "993eaa99578640e98dce99e40c8b5b5c",
+    "name": "Free 018 Kana Sitting",
+    "author": "ddd",
+    "authorUrl": "https://sketchfab.com/endonoriko",
+    "license": "CC Attribution",
+    "licenseUrl": null,
+    "modelUrl": "https://sketchfab.com/3d-models/none-993eaa99578640e98dce99e40c8b5b5c",
+    "thumbnailUrl": "https://media.sketchfab.com/models/993eaa99578640e98dce99e40c8b5b5c/thumbnails/32e66755d45a4355a4e7c07bacff5de4/e2846b700c444f8eaa752db16126a02d.jpeg",
+    "glbBytes": 3732148,
+    "faceCount": 19422,
+    "vertexCount": 10753,
+    "textureCount": 1,
+    "textureMaxResolution": 2048,
+    "animationCount": 1,
+    "animations": [
+      {
+        "uid": "3930c9c7a5d1492faf44b5a88c2dbd1b",
+        "name": "mixamo.com",
+        "url": "https://media.sketchfab.com/models/993eaa99578640e98dce99e40c8b5b5c/9cdb0de21d604ed3a9dc132d24e2ad57/animations/3930c9c7a5d1492faf44b5a88c2dbd1b.bin.gz",
+        "size": 4175616,
+        "duration": 46.667,
+        "isLoop": false,
+        "isEnabled": true,
+        "createdAt": "2021-05-12T23:52:23.915632",
+        "updatedAt": "2021-05-24T01:10:26.218025"
+      }
+    ],
+    "thumbnailError": null
+  },
+  {
+    "index": 1,
+    "uid": "6c244f030787482290268dfbbfda77ab",
+    "name": "Female Sitting Down Animation UE4 rig",
+    "author": "B._.render",
+    "authorUrl": "https://sketchfab.com/Brendan_489",
+    "license": "CC Attribution",
+    "licenseUrl": null,
+    "modelUrl": "https://sketchfab.com/3d-models/none-6c244f030787482290268dfbbfda77ab",
+    "thumbnailUrl": "https://media.sketchfab.com/models/6c244f030787482290268dfbbfda77ab/thumbnails/89e92cfdc6574d0c90a051c534ed6cca/3853c84591174e0a8d61aab327308674.jpeg",
+    "glbBytes": 1847320,
+    "faceCount": 36392,
+    "vertexCount": 21493,
+    "textureCount": 0,
+    "textureMaxResolution": 0,
+    "animationCount": 1,
+    "animations": [
+      {
+        "uid": "05edfca03f5d40b284ad1320bd611bbf",
+        "name": "SitDown",
+        "url": "https://media.sketchfab.com/models/6c244f030787482290268dfbbfda77ab/4bfe3c5c5bb14d43ad57d711e13ada7a/animations/05edfca03f5d40b284ad1320bd611bbf.bin.gz",
+        "size": 244280,
+        "duration": 2.0,
+        "isLoop": false,
+        "isEnabled": true,
+        "createdAt": "2023-01-08T13:27:50.130056",
+        "updatedAt": "2023-01-08T13:50:23.458008"
+      }
+    ],
+    "thumbnailError": null
+  },
+  {
+    "index": 2,
+    "uid": "be318cb9bd2c4c348e8ddbd623fc7136",
+    "name": "Female - Style 4 (Pose 3: Sitting)",
+    "author": "Mifu Saja",
+    "authorUrl": "https://sketchfab.com/mifusaja",
+    "license": "CC Attribution",
+    "licenseUrl": null,
+    "modelUrl": "https://sketchfab.com/3d-models/none-be318cb9bd2c4c348e8ddbd623fc7136",
+    "thumbnailUrl": "https://media.sketchfab.com/models/be318cb9bd2c4c348e8ddbd623fc7136/thumbnails/89c388b8f0524640afda372b5a2da81d/c840f9c4f3204a9ab50b766609397cec.jpeg",
+    "glbBytes": 2576128,
+    "faceCount": 20810,
+    "vertexCount": 12501,
+    "textureCount": 18,
+    "textureMaxResolution": 1024,
+    "animationCount": 0,
+    "animations": [],
+    "thumbnailError": null
+  }
+]
