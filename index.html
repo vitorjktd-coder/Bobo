@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#05080d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>NIGHTFALL PROTOCOL — Stealth Operations</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305080d'/%3E%3Cpath d='M32 8 56 32 32 56 8 32Z' fill='none' stroke='%2362f3ff' stroke-width='3'/%3E%3Cpath d='M32 22 42 32 32 42 22 32Z' fill='%2362f3ff'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Nightfall Protocol game view"></canvas>
+
+      <div class="atmosphere" aria-hidden="true">
+        <div class="vignette"></div>
+        <div class="scanlines"></div>
+        <div class="grain"></div>
+      </div>
+
+      <div id="hud" class="hidden">
+        <header class="hud-top">
+          <section class="mission-card">
+            <div class="micro-label"><span class="live-dot"></span> BLACKOUT PROTOCOL</div>
+            <div class="mission-title">SECTOR 09 <span>// NIGHT SHIFT</span></div>
+            <div class="objective-head">
+              <span id="objective-count">0 / 3</span>
+              <span>POWER RELAYS</span>
+            </div>
+            <div class="relay-row">
+              <div class="relay" data-relay="0"><i></i><span>RELAY A</span><em>WEST BAY</em></div>
+              <div class="relay" data-relay="1"><i></i><span>RELAY B</span><em>CONTAINERS</em></div>
+              <div class="relay" data-relay="2"><i></i><span>RELAY C</span><em>PUMP YARD</em></div>
+            </div>
+            <div class="extract-row" id="extract-objective"><i></i><span>EXTRACT AT SOUTH GATE</span><b>LOCKED</b></div>
+          </section>
+
+          <section class="exposure-wrap" aria-label="Exposure meter">
+            <div class="exposure-label"><span id="stealth-state">CONCEALED</span><span id="exposure-value">0%</span></div>
+            <div class="exposure-track"><div id="exposure-fill"></div><div class="ticks"></div></div>
+            <div class="exposure-hint" id="exposure-hint">STAY OUT OF THE LIGHT</div>
+          </section>
+
+          <section class="map-card">
+            <div class="map-head"><span>TACTICAL</span><b id="clock">00:00</b></div>
+            <canvas id="minimap" width="440" height="440"></canvas>
+            <div class="map-foot"><span class="key-dot"></span> YOU <span class="guard-dot"></span> HOSTILE <span class="obj-dot"></span> TARGET</div>
+          </section>
+        </header>
+
+        <div class="compass" aria-hidden="true">
+          <div class="compass-line"></div>
+          <span class="c-n">N</span><span class="c-e">E</span><span class="c-s">S</span><span class="c-w">W</span>
+          <div id="compass-needle"></div>
+          <div id="waypoint-marker"><b>◆</b><span id="waypoint-distance">--</span></div>
+        </div>
+
+        <div class="reticle" aria-hidden="true"><span></span></div>
+
+        <div id="interaction" class="interaction hidden">
+          <div class="interaction-ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"></circle><circle id="hold-circle" cx="22" cy="22" r="18"></circle></svg><b id="interaction-icon">E</b></div>
+          <div><strong id="interaction-title">DISABLE RELAY</strong><small id="interaction-sub">HOLD TO OVERRIDE</small></div>
+        </div>
+
+        <div id="alert-banner" class="alert-banner hidden"><span>!</span><div><b>LINE OF SIGHT</b><small>BREAK VISUAL — GET TO COVER</small></div></div>
+
+        <div id="toast" class="toast hidden"><b id="toast-title"></b><span id="toast-sub"></span></div>
+
+        <div class="touch-controls">
+          <div id="joystick" class="joystick" aria-label="Movement joystick">
+            <div class="stick-ring"></div>
+            <div class="stick-arrows"><i></i><i></i><i></i><i></i></div>
+            <div id="stick-knob" class="stick-knob"></div>
+          </div>
+
+          <div class="action-cluster">
+            <button id="btn-crouch" class="action-btn crouch" aria-label="Toggle crouch"><span class="action-icon">▾</span><small>CROUCH</small></button>
+            <button id="btn-takedown" class="action-btn takedown hidden" aria-label="Takedown"><span class="action-icon">✦</span><small>TAKEDOWN</small></button>
+            <button id="btn-sprint" class="action-btn sprint" aria-label="Sprint"><span class="action-icon">»</span><small>SPRINT</small></button>
+            <button id="btn-interact" class="action-btn interact hidden" aria-label="Interact"><span class="action-icon">E</span><small>INTERACT</small></button>
+          </div>
+        </div>
+
+        <div class="desktop-help">
+          <span><kbd>WASD</kbd> MOVE</span><span><kbd>DRAG</kbd> LOOK</span><span><kbd>C</kbd> CROUCH</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>E</kbd> INTERACT</span><span><kbd>F</kbd> TAKEDOWN</span>
+        </div>
+
+        <div class="status-chips">
+          <div id="chip-shadow" class="chip"><i></i> SHADOW</div>
+          <div id="chip-silent" class="chip"><i></i> SILENT</div>
+        </div>
+
+        <button id="btn-pause" class="icon-btn" aria-label="Pause">Ⅱ</button>
+      </div>
+
+      <section id="title-screen" class="title-screen">
+        <div class="title-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="title-topline">
+          <div class="brand-mark"><span class="brand-glyph">◈</span><div><b>MERCER</b><small>INDUSTRIAL DIVISION</small></div></div>
+          <div class="title-meta"><span>SECURE CHANNEL</span><b>09—NIGHTFALL</b></div>
+        </div>
+
+        <div class="title-main">
+          <div class="kicker"><span></span> TACTICAL ESPIONAGE / ONE OPERATIVE</div>
+          <h1><span class="glitch" data-text="NIGHTFALL">NIGHTFALL</span><em>PROTOCOL</em></h1>
+          <p class="title-copy">The lights go out at 02:00. Slip through the Mercer foundry, cut its power relays, and vanish before the morning shift arrives.</p>
+
+          <div class="dossier">
+            <div class="dossier-portrait" aria-hidden="true">
+              <div class="portrait-grid"></div>
+              <div class="portrait-silhouette"></div>
+              <span>OPERATIVE<br /><b>WRAITH—07</b></span>
+            </div>
+            <div class="dossier-facts">
+              <div><small>INFILTRATION</small><b>FOUNDRY / SECTOR 09</b></div>
+              <div><small>CONDITIONS</small><b>NIGHT · HEAVY RAIN</b></div>
+              <div><small>LOADOUT</small><b>SUPPRESSED · NON-LETHAL</b></div>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="start-button" class="start-button" aria-label="Start"><span>Start</span><i></i></button>
+            <div class="control-note">
+              <span class="desktop-note">WASD + MOUSE DRAG · C TO CROUCH · E TO INTERACT</span>
+              <span class="mobile-note">LEFT STICK TO MOVE · DRAG RIGHT TO LOOK</span>
+              <small>Headphones recommended. Touch controls supported.</small>
+            </div>
+          </div>
+        </div>
+
+        <footer class="title-footer">
+          <span><i class="live-dot"></i> OPERATION LIVE</span>
+          <span>02:00 LOCAL / RAIN 94%</span>
+          <span>BUILD 1.0.7</span>
+        </footer>
+      </section>
+
+      <section id="pause-screen" class="modal-screen hidden">
+        <div class="modal-card">
+          <div class="modal-kicker">OPERATION SUSPENDED</div>
+          <h2>PAUSED</h2>
+          <p>The foundry can wait. Your exposure is frozen.</p>
+          <div class="modal-actions">
+            <button id="resume-button" class="primary-button">RESUME</button>
+            <button id="restart-button" class="ghost-button">RESTART</button>
+          </div>
+          <div class="modal-hint">WASD MOVE · C CROUCH · SHIFT SPRINT · E INTERACT · F TAKEDOWN</div>
+        </div>
+      </section>
+
+      <section id="fail-screen" class="modal-screen hidden">
+        <div class="modal-card danger">
+          <div class="modal-kicker">OPERATIVE COMPROMISED</div>
+          <h2>DETECTED</h2>
+          <p>Mercer security has your position. Break line of sight and stay low — the shadows are your only armor.</p>
+          <div class="modal-stats" id="fail-stats"></div>
+          <div class="modal-actions">
+            <button id="retry-button" class="primary-button">TRY AGAIN</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="win-screen" class="modal-screen hidden">
+        <div class="modal-card success">
+          <div class="modal-kicker">OPERATION COMPLETE</div>
+          <h2>GHOSTED</h2>
+          <p>Three relays dark. No alarms. The foundry sleeps and Wraith is already gone.</p>
+          <div class="rank"><small>MISSION RATING</small><b id="mission-rank">S</b></div>
+          <div class="modal-stats" id="win-stats"></div>
+          <div class="modal-actions">
+            <button id="again-button" class="primary-button">RUN IT AGAIN</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="rotate-hint" class="rotate-hint"><span>↻</span> ROTATE FOR WIDESCREEN</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
